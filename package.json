@@ -2,6 +2,7 @@
   "name": "startklar-check",
   "private": true,
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
     "@netlify/blobs": "^10.0.0"
   }
 }

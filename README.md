@@ -6,12 +6,27 @@ Alternative für alle, die ihre Zahlen nicht online eingeben wollen: oben in der
 
 Die Angaben werden im Browser ausgewertet. Gespeichert wird nur, was in Brevo landet: Vorname, E-Mail, gewählte Ziele, Ergebnis. Bis zur Bestätigung liegt das Ergebnis kurz in Netlify Blobs (Speicher „ergebnisse“) und wird nach dem Versand gelöscht, unbestätigte Einträge nach 30 Tagen.
 
+## Exposé-Check (`/expose/`)
+
+Zweites Tool im selben Projekt: Man lädt Screenshots oder das PDF eines Exposés hoch (oder kopiert den Text rein). Links zu ImmoScout24 & Co. kann die App nicht öffnen, die Portale verbieten das automatische Auslesen. Wer nur einen Link einfügt, bekommt eine kurze Anleitung (Screenshots machen oder „Als PDF speichern“) und einen Knopf, der das Inserat öffnet. Die KI (Claude von Anthropic) liest Kaufpreis, Kaltmiete und Hausgeld aus und setzt damit die Regler. Die App rechnet sofort: Kaltmiete minus Bankrate minus nicht umlagefähiges Hausgeld. Ergebnis ist eine Ampel: **Plus**, **Minus** oder **Noch offen** (wenn das nicht umlagefähige Hausgeld nur geschätzt ist). Dazu kommen die typischen Werbesprüche aus dem Exposé mit der Frage, die man stellen sollte.
+
+Nach Eingabe der E-Mail-Adresse (Double-Opt-in wie beim Startklar-Check) gibt es die Rechnung im Detail, die Liste der Unterlagen und eine fertige Anfrage an den Makler, in der App und nach der Bestätigung per Mail.
+
+PDFs werden im Browser in Text umgewandelt (pdf.js liegt in `public/expose/pdfjs/`, nicht auf einem fremden Server). Bei eingescannten PDFs gehen die ersten Seiten als Bilder an die KI. Das Exposé wird nicht gespeichert. Pro Besucher sind 15 Checks am Tag möglich (`EXPOSE_LIMIT`).
+
+**Kosten:** Mit dem Standardmodell Claude Opus 5.5 kostet ein Check grob 3 bis 8 Cent (Screenshots sind teurer als Text). Wer es günstiger will, trägt bei `CLAUDE_MODEL` den Wert `claude-haiku-5-5` ein, dann sind es Bruchteile eines Cents, die KI liest aber unzuverlässiger. Bei Anthropic ein Monatslimit setzen und das automatische Nachladen ausschalten.
+
 ## Aufbau
 
 | Datei | Wofür |
 | --- | --- |
 | `public/index.html` | Die App. Oben im Skript stehen unter `CONFIG` die Links (Kennenlerngespräch, Impressum, Datenschutz, Exposé-Check), darunter unter `T` die internen Grenzwerte. |
-| `public/danke.html` | Seite nach dem Bestätigen der Anmeldung |
+| `public/danke.html` | Seite nach dem Bestätigen der Anmeldung (für beide Tools) |
+| `public/expose/index.html` | Der Exposé-Check. Oben im Skript stehen unter `CONFIG` die Links, darunter `MIN_PLUS` (ab wie viel Euro Überschuss es grün wird) und die Startwerte der Regler |
+| `public/expose/pdfjs/` | pdf.js zum Lesen der PDFs im Browser (Lizenz: Apache 2.0) |
+| `netlify/functions/expose-lesen.mjs` | Schickt das Exposé an die KI und gibt die ausgelesenen Zahlen zurück |
+| `netlify/lib/expose.mjs` | Gemeinsame Teile des Exposé-Checks: Unterlagen, Makler-Anfrage, Auswertungs-Mail |
+| `bestaetigungsmail-expose-brevo.html` | Vorlage für die Bestätigungsmail beim Exposé-Check, als dritte Vorlage in Brevo anlegen |
 | `public/og.png`, `public/icon.png` | Vorschaubild für geteilte Links und App-Symbol |
 | `netlify/functions/subscribe.mjs` | Trägt die Adresse mit Double-Opt-in in Brevo ein und merkt sich das Ergebnis. Ist die Adresse schon bestätigt in der Liste, geht die Ergebnis-Mail sofort raus |
 | `netlify/functions/confirm.mjs` | Wird von der Danke-Seite nach dem Bestätigungsklick aufgerufen und schickt dann die Ergebnis-Mail |
@@ -34,12 +49,17 @@ Die Angaben werden im Browser ausgewertet. Gespeichert wird nur, was in Brevo la
 | `BREVO_SENDER_NAME` | `Jutta Reichenbach` |
 | `SITE_URL` | Adresse der App, z. B. `https://startklar.juttareichenbach.com` |
 | `KENNENLERN_LINK` | optional, Link zum Kennenlerngespräch in der Ergebnis-Mail |
-| `EXPOSE_CHECK_LINK` | optional, Link zum Exposé-Check in der Ergebnis-Mail |
+| `EXPOSE_CHECK_LINK` | optional, Link zum Exposé-Check in der Ergebnis-Mail. Ohne Eintrag: `SITE_URL` + `/expose/` |
+| `ANTHROPIC_API_KEY` | API-Schlüssel aus console.anthropic.com (Name `expose-check`). Ohne ihn liest der Exposé-Check nichts aus, die Regler gehen trotzdem |
+| `CLAUDE_MODEL` | optional, Standard `claude-opus-5-5`; günstiger: `claude-haiku-5-5` |
+| `EXPOSE_LIMIT` | optional, Checks pro Besucher und Tag, Standard 15 |
+| `BREVO_LIST_ID_EXPOSE` | optional, Nummer der Liste „Exposé-Check“. Ohne Eintrag landen alle in der Startklar-Liste |
+| `BREVO_DOI_TEMPLATE_ID_EXPOSE` | Nummer der Vorlage für die Bestätigungs-Mail zum Exposé-Check. Fehlt sie, wird die normale Vorlage genommen (dort steht dann „Startklar-Check“) |
 
-In Brevo unter Kontakte → Einstellungen → Kontakt-Attribute drei Attribute vom Typ Text anlegen: `ZIELE`, `STARTKLAR` und `QUELLE`. Dann lässt sich die Liste später nach Zielen, Ergebnis und Herkunft filtern (`QUELLE` ist „Online-Check“ oder „Checkliste“). Ohne die Attribute läuft die App trotzdem, gespeichert wird dann nur der Vorname.
+In Brevo unter Kontakte → Einstellungen → Kontakt-Attribute vier Attribute vom Typ Text anlegen: `ZIELE`, `STARTKLAR`, `QUELLE` und `EXPOSE`. Dann lässt sich die Liste später nach Zielen, Ergebnis und Herkunft filtern (`QUELLE` ist „Online-Check“, „Checkliste“ oder „Exposé-Check“, `EXPOSE` das Ergebnis des Exposé-Checks). Ohne die Attribute läuft die App trotzdem, gespeichert wird dann nur der Vorname.
 
 Schlüssel gehören nur in diese Netlify-Einstellungen, nie in den Code.
 
 ## Vorschau-Modus
 
-`CONFIG.preview: true` in `public/index.html` zeigt das Ergebnis ohne Versand an (zum Testen ohne Brevo).
+`CONFIG.preview: true` in `public/index.html` bzw. `public/expose/index.html` zeigt das Ergebnis ohne Versand an (zum Testen ohne Brevo).

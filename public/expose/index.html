@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Exposé-Check: Rechnet sich die Wohnung? · Jutta Reichenbach</title>
+<meta name="description" content="Lade ein Exposé hoch und sieh in zwei Minuten, ob nach Bankrate und Hausgeld ein Plus bleibt.">
+<meta name="theme-color" content="#15253A">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rechnet sich die Wohnung?">
+<meta property="og:description" content="Exposé hochladen, Zahlen prüfen, Ergebnis sehen. In zwei Minuten weißt du, ob nach Bankrate und Hausgeld ein Plus bleibt.">
+<meta property="og:image" content="https://startklar.juttareichenbach.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+/* Gleiche Grundlage wie der Startklar-Check (public/index.html). Darunter nur, was der Exposé-Check zusätzlich braucht. */
+:root{
+  /* CI D1: Mitternacht #15253A, Sonnengelb #F4C430 (genau ein Akzent), Salbei #9FB4A0, Salbei hell #D3DFD1, Creme #FAF6EC */
+  --bg:#FAF6EC; --surface:#FFFDF8; --ink:#15253A; --muted:#56636F; --line:#E3DDCF;
+  --accent:#F4C430; --accent-ink:#15253A; --salbei:#9FB4A0; --salbei-hell:#D3DFD1; --track:#E3DDCF;
+  --good:#2F7A4F; --good-bg:#DDEBE1; --warn:#6A5200; --warn-bg:#FBEFC2; --todo:#15253A; --todo-bg:#D3DFD1;
+  --display:'Outfit','Helvetica Neue',Arial,sans-serif; --body:'Plus Jakarta Sans','Helvetica Neue',Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0F1A28; --surface:#15253A; --ink:#FAF6EC; --muted:#A9B4BF; --line:#273B52; --track:#273B52;
+  --salbei-hell:#1E3247; --num:#273B52; --good:#8FC9A3; --good-bg:#1D3A2A; --warn:#F2D772; --warn-bg:#3A3110; --todo:#D3DFD1; --todo-bg:#1E3247; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1A28; --surface:#15253A; --ink:#FAF6EC; --muted:#A9B4BF; --line:#273B52; --track:#273B52;
+  --salbei-hell:#1E3247; --num:#273B52; --good:#8FC9A3; --good-bg:#1D3A2A; --warn:#F2D772; --warn-bg:#3A3110; --todo:#D3DFD1; --todo-bg:#1E3247; color-scheme:dark}
+html,body{margin:0}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--body)}
+.wrap{max-width:640px;margin:0 auto;padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+.proto{align-self:flex-start;font:700 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;background:var(--salbei-hell);color:var(--ink);padding:6px 9px;border-radius:6px}
+header{display:flex;flex-direction:column;gap:0;background:#15253A;color:#FAF6EC;border-radius:12px;border:1px solid var(--line);padding:22px 22px 26px}
+.logo{display:block;width:100%;max-width:260px;height:auto;margin-bottom:28px}
+.eyebrow{font:700 11.5px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:#9FB4A0;flex:none}
+header .eyebrow{color:#D3DFD1;margin-bottom:14px}
+h1{font:800 clamp(40px,11vw,60px)/1.05 var(--display);letter-spacing:-.01em;margin:0;text-wrap:balance}
+.lede{color:var(--muted);margin:0}
+.sub{font:700 clamp(24px,6.6vw,32px)/1.15 var(--display);margin:8px 0 0;color:#F4C430}
+header .lede{margin-top:16px;color:#C9D1D9}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.stephead{display:flex;align-items:center;gap:12px}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--num,#15253A);color:#D3DFD1;font:800 16px/30px var(--display);text-align:center}
+h2{font:800 24px/1.1 var(--display);letter-spacing:-.01em;margin:0}
+h3{font:700 11.5px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;margin:0;color:var(--muted)}
+button,.btn{font:700 15px/1 var(--body);border-radius:12px;padding:14px 20px;cursor:pointer;border:1px solid transparent;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.primary{background:var(--accent);color:var(--accent-ink)}
+.ghost{background:transparent;color:inherit;border-color:#B9C4B6;font-weight:500}
+.dark{background:#15253A;color:#FAF6EC}
+:focus-visible{outline:2px solid #9FB4A0;outline-offset:2px}
+/* Regler */
+.sl{display:flex;flex-direction:column;gap:6px}
+.sl .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sl label,.q legend{font-weight:500;font-size:15px}
+.sl label small,.q legend small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
+.val{display:flex;align-items:baseline;gap:4px;font:800 26px/1 var(--display);font-variant-numeric:tabular-nums;flex:none}
+.val input{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dashed var(--line);width:6.6ch;text-align:right;padding:0}
+.val input:focus{outline:none;border-bottom-color:#9FB4A0}
+.val em{font:500 14px var(--body);font-style:normal;color:var(--muted)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--ink) var(--p,50%),var(--track) var(--p,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--ink);border:3px solid #9FB4A0;margin-top:-9px;cursor:grab}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ink);border:3px solid #9FB4A0;cursor:grab}
+/* Auswahl-Chips */
+.q{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.q legend{padding:0;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative}
+.chips input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chips span{display:block;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:10px 14px;font-size:14px;font-weight:500;cursor:pointer}
+.chips input:checked+span{background:#15253A;color:#FAF6EC;border-color:#15253A}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .chips input:checked+span{background:#D3DFD1;color:#15253A;border-color:#D3DFD1}}
+.chips input:focus-visible+span{outline:2px solid #9FB4A0;outline-offset:2px}
+/* Ergebnis */
+.verdict{border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.verdict.good{background:#15253A;color:#FAF6EC}
+.verdict.good .big{color:#FAF6EC}
+.verdict.warn{background:#D3DFD1;color:#15253A}
+.verdict.todo{background:#9FB4A0;color:#15253A}
+.verdict .lbl{font:700 11.5px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.verdict .big{font:800 40px/1.05 var(--display);letter-spacing:-.01em}
+.verdict p{margin:0;font-size:15px}
+.meter{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 4px}
+.meter div{display:flex;flex-direction:column;gap:7px}
+.meter i{display:block;height:12px;border-radius:6px;background:rgba(21,37,58,.14)}
+.meter span{font:500 12.5px/1.2 var(--body);opacity:.7}
+.meter .on i{background:#F4C430;box-shadow:inset 0 0 0 2px #15253A}
+.meter .on span{font-weight:700;opacity:1}
+.verdict.good .meter i{background:rgba(250,246,236,.22)}
+.verdict.good .meter .on i{background:#F4C430;box-shadow:none}
+.areas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.areas li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.areas b{font-size:15px}
+.areas .why{grid-column:1/-1;font-size:13.5px;color:var(--muted)}
+.pill{font:700 11px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;padding:6px 9px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--good-bg);color:var(--good)}
+.pill.fast{background:var(--warn-bg);color:var(--warn)}
+.pill.fehlt{background:var(--todo-bg);color:var(--todo)}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin:0}
+/* Plan */
+.plan{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:12px}
+.plan li b{display:block}
+.plan li span{font-size:14.5px;color:var(--muted)}
+.gate{border:1px solid #B9C4B6;background:var(--salbei-hell)}
+.gate input[type=email],.gate input[type=text]{background:var(--surface)!important}
+.gate form{display:flex;flex-direction:column;gap:12px}
+.gate input[type=email],.gate input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%}
+.consent{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;font-size:13px;color:var(--muted);align-items:start}
+.consent input{width:20px;height:20px;margin:1px 0 0;accent-color:#15253A}
+.consent a,.legal a{color:inherit}
+.note{font-size:13px;color:var(--muted);margin:0}
+.next{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.next p{margin:0}
+.cta{background:#15253A;color:#FAF6EC;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.cta h2{color:#FAF6EC}
+.cta p{margin:0}
+.legal{font-size:12px;color:var(--muted);margin:0}
+.foot{display:flex;gap:16px;flex-wrap:wrap;font-size:12px}
+.foot a{color:var(--muted)}
+/* Checkliste zum Ausdrucken */
+.paper{flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:16px 20px}
+.paper .txt{flex:1 1 260px;display:flex;flex-direction:column;gap:4px}
+.paper .txt p{margin:0;font-size:14.5px;color:var(--muted)}
+.paper .txt b{font:700 17px/1.25 var(--display)}
+.paper .ghost{flex:none}
+.paper form{flex:1 1 100%;display:flex;flex-direction:column;gap:12px}
+.paper input[type=email],.paper input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%}
+/* ===== Exposé-Check ===== */
+:root{--bad:#7A2E1F;--bad-bg:#EBD3C8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bad:#F0B3A3;--bad-bg:#3E2620}}
+:root[data-theme="dark"]{--bad:#F0B3A3;--bad-bg:#3E2620}
+/* Upload */
+.drop{position:relative;border:2px dashed #B9C4B6;border-radius:12px;padding:24px 16px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;cursor:pointer;background:var(--bg);transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--ink);background:var(--salbei-hell)}
+.drop strong{font:700 18px/1.25 var(--display)}
+.drop span{font-size:13.5px;color:var(--muted)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.drop:focus-within{outline:2px solid #9FB4A0;outline-offset:2px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs:empty{display:none}
+.thumbs div{width:60px;height:80px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--bg);display:flex;align-items:center;justify-content:center;font:700 12px var(--body);color:var(--muted)}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+details{border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:700;font-size:14.5px;list-style:none;display:flex;align-items:center;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";flex:none;width:22px;height:22px;line-height:21px;text-align:center;border-radius:50%;background:var(--salbei-hell);font-weight:700}
+details[open] summary::before{content:"–"}
+details>*:not(summary){margin-top:14px}
+textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;min-height:140px;resize:vertical}
+.status{font-size:14px;margin:0;color:var(--muted);display:flex;gap:8px;align-items:center}
+.status:empty{display:none}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ink);animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+/* Regler: Kommazahlen brauchen etwas mehr Platz */
+.val input{width:7.4ch}
+.tag{font:700 10.5px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;padding:4px 7px;border-radius:999px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.tag.ai{background:var(--good-bg);color:var(--good)}
+.tag.est{background:var(--warn-bg);color:var(--warn)}
+.limit{font-size:12.5px;color:var(--muted);margin:0}
+.group{display:flex;flex-direction:column;gap:18px}
+.sliders{display:flex;flex-direction:column;gap:18px}
+/* Ergebnis */
+.verdict.bad{background:var(--bad-bg);color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .verdict.bad .meter i,:root:not([data-theme="light"]) .verdict.warn .meter i{background:rgba(250,246,236,.18)}}
+.verdict .big small{font-size:18px;font-weight:600}
+.barwrap{position:relative}
+.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;background:var(--track)}
+.bar div{display:flex;align-items:center;justify-content:center;font:700 12px/1 var(--body);white-space:nowrap;overflow:hidden;min-width:0;transition:flex-basis .2s}
+.bar .b1{background:var(--ink);color:var(--bg)}
+.bar .b2{background:#9FB4A0;color:#15253A}
+.bar .b3{background:#F4C430;color:#15253A}
+.mark{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--ink);border-radius:2px}
+.mark span{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font:700 11px var(--body);white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin:0;padding:0;list-style:none}
+.legend li{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.flags{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.flags li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.flags .q{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-style:italic;font-size:14px;color:var(--muted)}
+.flags .a{background:var(--salbei-hell);border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px}
+@media (max-width:420px){.flags li{grid-template-columns:minmax(0,1fr)}}
+.calc{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.calc td{padding:8px 0;border-bottom:1px solid var(--line)}
+.calc td:last-child{text-align:right;font-weight:700;white-space:nowrap;padding-left:10px}
+.calc tr.sum td{font-weight:700}
+.docs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.docs label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--bg)}
+.docs input{width:20px;height:20px;margin:1px 0 0;accent-color:#15253A}
+.docs b{font-size:15px}
+.docs span{grid-column:2;font-size:13.5px;color:var(--muted)}
+.docs label:has(input:checked) b{text-decoration:line-through;color:var(--muted)}
+ul.plain{margin:0;padding-left:20px;font-size:14.5px;display:flex;flex-direction:column;gap:4px}
+.mailtext{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;white-space:pre-wrap;margin:0}
+.example{font-size:13px;color:var(--muted);margin:0}
+.hint{background:var(--salbei-hell);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;font-size:14.5px}
+.hint p{margin:0}
+.hint b.t{font:700 17px/1.25 var(--display)}
+.hint ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.hint .btn{align-self:flex-start;padding:11px 16px;font-size:14px}
+.tips>ol{margin:10px 0 0;padding-left:20px;font-size:14.5px;display:flex;flex-direction:column;gap:6px}
+.tips>p{margin:14px 0 0;font-size:14.5px}
+.tips>p:last-child{color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="proto" id="proto">Vorschau · es wird noch nichts verschickt</div>
+
+  <header>
+    <svg class="logo" role="img" aria-label="Jutta Reichenbach, Erste Immobilie und Vermögen" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 88"><g transform="translate(2,4) scale(1.0)"><rect x="4" y="4" width="72" height="72" rx="18" fill="#15253A"/><circle cx="60" cy="18" r="7" fill="#F4C430"/><path d="M16 40 L38 21 L60 40" fill="none" stroke="#9FB4A0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><text x="38" y="63" text-anchor="middle" font-family="Outfit, sans-serif" font-weight="800" font-size="22" letter-spacing="0.5" fill="#FAF6EC">JR</text></g><text x="100" y="46" text-anchor="start" font-family="Outfit, sans-serif" font-weight="800" font-size="29" letter-spacing="1.45" fill="#FAF6EC">JUTTA <tspan font-weight="500" fill="#9FB4A0">REICHENBACH</tspan></text><text x="101" y="71" text-anchor="start" font-family="Plus Jakarta Sans, sans-serif" font-weight="500" font-size="12" letter-spacing="3.00" fill="#C9D1D9">ERSTE IMMOBILIE &amp; VERMÖGEN</text></svg>
+    <div class="eyebrow">Exposé-Check · 2 Minuten</div>
+    <h1>Rechnet sich die Wohnung?</h1>
+    <p class="sub">Bevor du besichtigst</p>
+    <p class="lede">Lade das Exposé hoch und sieh sofort, ob nach Bankrate und Hausgeld ein Plus bleibt. So prüfe ich jede Wohnung, bevor ich sie mir anschaue.</p>
+  </header>
+
+  <section class="card" aria-labelledby="h-up">
+    <div class="stephead"><span class="num">1</span><h2 id="h-up">Exposé hochladen</h2></div>
+    <label class="drop" id="drop">
+      <strong>Screenshots oder PDF auswählen</strong>
+      <span>Bis zu 5 Screenshots vom Inserat oder das Exposé-PDF vom Makler</span>
+      <input type="file" id="file" multiple accept="image/png,image/jpeg,image/webp,application/pdf">
+    </label>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="hint" id="linkHint" hidden>
+      <b class="t">Links kann ich leider nicht öffnen</b>
+      <p><span id="portal">Immobilienportale wie ImmoScout24 lassen</span> das automatische Auslesen nicht zu. So geht es in 10 Sekunden:</p>
+      <ol>
+        <li>Öffne das Inserat.</li>
+        <li>Mach 2 bis 3 Screenshots: oben mit dem Kaufpreis und unten bei den Kosten mit Miete und Hausgeld.</li>
+        <li>Lade die Screenshots hier oben hoch.</li>
+      </ol>
+      <p>Am Computer geht es noch einfacher: Inserat öffnen, „Drucken“ wählen, dann „Als PDF speichern“, und das PDF hier hochladen.</p>
+      <a class="btn dark" id="openAd" href="#" target="_blank" rel="noopener noreferrer">Inserat öffnen</a>
+    </div>
+    <details class="tips">
+      <summary>So machst du die besten Screenshots</summary>
+      <p>Die KI braucht drei Zahlen. Fotografier diese Stellen im Inserat:</p>
+      <ol>
+        <li><b>Oben:</b> Kaufpreis, Wohnfläche und Ort.</li>
+        <li><b>Kosten oder Preise:</b> Hausgeld und, falls angegeben, der nicht umlagefähige Teil.</li>
+        <li><b>Beschreibung:</b> die Stelle mit der Miete, oft steht dort „vermietet für … € kalt“.</li>
+      </ol>
+      <p>Am Computer: Inserat öffnen, „Drucken“ wählen, dann „Als PDF speichern“. Das PDF liest die KI am zuverlässigsten. Einen Link allein kann die App nicht öffnen.</p>
+    </details>
+    <details id="textBox">
+      <summary>Oder Text reinkopieren</summary>
+      <textarea id="expose" aria-label="Text aus dem Inserat" placeholder="Inseratstext hier einfügen"></textarea>
+      <div><button class="ghost" type="button" id="readText">Text auslesen</button></div>
+    </details>
+    <p class="status" id="status" role="status"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-zahlen">
+    <div class="stephead"><span class="num">2</span><h2 id="h-zahlen">Zahlen prüfen</h2></div>
+    <p class="example" id="exNote">Das sind Beispielwerte. Lade ein Exposé hoch, dann setzen sich die Regler von selbst. Oder stell sie von Hand ein.</p>
+    <div class="sliders">
+      <div class="sl" data-k="kp"></div>
+      <div class="sl" data-k="km"></div>
+      <div class="sl" data-k="nu"></div>
+    </div>
+    <details>
+      <summary>Finanzierung anpassen</summary>
+      <div class="group">
+        <div class="sl" data-k="fin"></div>
+        <div class="sl" data-k="zins"></div>
+        <div class="sl" data-k="tilg"></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="h-erg" aria-live="polite">
+    <div class="stephead"><span class="num">3</span><h2 id="h-erg">Dein Ergebnis</h2></div>
+    <div class="verdict" id="verdict">
+      <div class="lbl" id="vLbl"></div>
+      <div class="big" id="vBig"></div>
+      <div class="meter" id="meter"></div>
+      <p id="vText"></p>
+    </div>
+    <div class="barwrap" id="barwrap"><div class="bar" id="bar"></div></div>
+    <ul class="legend" id="legend"></ul>
+    <div id="flagWrap" hidden>
+      <h3 style="margin-bottom:10px">Klingt gut, aber frag nach</h3>
+      <ul class="flags" id="flags"></ul>
+    </div>
+  </section>
+
+  <section class="card gate" id="gate" aria-labelledby="h-gate">
+    <div class="stephead"><span class="num">4</span><h2 id="h-gate">Deine nächsten Schritte</h2></div>
+    <p style="margin:0">Die Rechnung im Detail, welche Unterlagen du jetzt anforderst und eine fertige Anfrage an den Makler schicke ich dir per Mail.</p>
+    <form id="gateForm" novalidate>
+      <input type="text" id="gName" placeholder="Vorname" autocomplete="given-name">
+      <input type="email" id="gMail" placeholder="E-Mail-Adresse" autocomplete="email" required>
+      <label class="consent"><input type="checkbox" id="gOk" required><span>Ja, schick mir meine Auswertung und Jutta Reichenbachs Newsletter rund um Immobilien. Abmelden geht jederzeit mit einem Klick. Mehr dazu in der <a id="dsLink1" href="#">Datenschutzerklärung</a>.</span></label>
+      <button class="primary" type="submit">Auswertung anzeigen</button>
+      <p class="note" id="gMsg" role="status"></p>
+    </form>
+  </section>
+
+  <section class="card" id="mailCard" hidden aria-labelledby="h-mail">
+    <h2 id="h-mail">Deine Auswertung kommt per Mail</h2>
+    <p id="mailText" style="margin:0"></p>
+  </section>
+
+  <section class="card" id="calcCard" hidden aria-labelledby="h-calc">
+    <h2 id="h-calc">Die Rechnung im Detail</h2>
+    <table class="calc" id="calc"></table>
+  </section>
+
+  <section class="card" id="docsCard" hidden aria-labelledby="h-docs">
+    <h2 id="h-docs">Diese Unterlagen forderst du an</h2>
+    <p style="margin:0">Bevor du besichtigst oder zur Bank gehst, brauchst du diese vier Unterlagen. Erst damit weißt du, ob dein Ergebnis stimmt.</p>
+    <ul class="docs" id="docs"></ul>
+    <div id="missWrap" hidden>
+      <h3 style="margin-bottom:10px">Außerdem fehlt im Exposé</h3>
+      <ul class="plain" id="missing"></ul>
+    </div>
+    <h3>Deine Anfrage an den Makler</h3>
+    <p class="mailtext" id="makler"></p>
+    <div><button class="primary" type="button" id="copyMail">Anfrage kopieren</button></div>
+  </section>
+
+  <section class="next">
+    <h3>Noch nicht sicher, ob die Bank mitspielt?</h3>
+    <p><b>Der Startklar-Check.</b> Neun Fragen zu deinem Geld, dann weißt du, ob du bereit für deine erste Wohnung bist.</p>
+    <a class="btn dark" id="startklarLink" href="/">Zum Startklar-Check</a>
+  </section>
+
+  <section class="cta">
+    <h2>Lass uns draufschauen</h2>
+    <p>Du hast eine Wohnung gefunden, die sich rechnet? Im kostenlosen Kennenlerngespräch schauen wir gemeinsam drauf, bevor du zur Bank gehst. Ich habe selbst mit einer einzigen Wohnung angefangen, heute sind es mehr als 20. Schreib mir einfach eine Nachricht mit dem Wort „Exposé“.</p>
+    <a class="btn primary" id="ctaLink" href="#">Schreib mir auf Instagram</a>
+  </section>
+
+  <p class="legal">Vereinfachte Ersteinschätzung aus meinen eigenen Erfahrungen. Ersetzt keine Anlage-, Finanzierungs- oder Steuerberatung. Steuereffekte wie die AfA sind nicht eingerechnet, jede Bank rechnet anders. Die KI kann sich verlesen: Prüf die Zahlen immer selbst. Dein Exposé wird nur zum Auslesen an die KI geschickt und nicht gespeichert.</p>
+  <div class="foot"><a id="imLink" href="#">Impressum</a><a id="dsLink2" href="#">Datenschutz</a></div>
+</main>
+
+<script src="/expose/pdfjs/pdf.min.js"></script>
+<script>
+/* ===== EINSTELLUNGEN ===== */
+const CONFIG = {
+  kennenlernLink: "https://www.instagram.com/juttareichenbach/",   // später z. B. Calendly; dann Button-Text oben anpassen
+  impressumLink: "/impressum.html",
+  datenschutzLink: "/datenschutz.html",
+  startklarLink: "/",
+  preview: false,       // true = Vorschau ohne Versand; false = echte Anmeldung über /api/subscribe
+};
+/* Grenze für "Plus": so viel muss mindestens übrig bleiben (in € pro Monat) */
+const MIN_PLUS = 0;
+/* Startwerte der Regler (Beispielwohnung) */
+const SLIDERS = {
+  kp:  { label: "Kaufpreis", unit: "€", min: 30000, max: 600000, step: 1000, val: 119000 },
+  km:  { label: "Kaltmiete pro Monat", hint: "Die Ist-Miete laut Mietvertrag, nicht die mögliche Miete.", unit: "€", min: 150, max: 2500, step: 10, val: 760 },
+  nu:  { label: "Nicht umlagefähiges Hausgeld", hint: "Der Teil vom Hausgeld, den du als Eigentümerin selbst trägst.", unit: "€", min: 0, max: 400, step: 5, val: 85 },
+  fin: { label: "Finanzierung", hint: "110 % heißt: Die Bank zahlt Kaufpreis und Kaufnebenkosten.", unit: "%", min: 60, max: 110, step: 5, val: 110 },
+  zins:{ label: "Zins pro Jahr", unit: "%", min: 1, max: 7, step: 0.05, val: 4, dec: 2 },
+  tilg:{ label: "Tilgung pro Jahr", unit: "%", min: 0.5, max: 4, step: 0.1, val: 1.5, dec: 1 },
+};
+/* ========================= */
+
+/* Typische Werbeaussagen (gleiche Liste in netlify/lib/expose.mjs) */
+const FLOSKELN = {
+  provisionsfrei: { re: /provisionsfrei/i, quote: "Provisionsfrei, perfekt!", ask: "Warum? Wie lange ist sie schon inseriert?" },
+  rendite: { re: /rendite/i, quote: "Die Rendite steht doch da.", ask: "Brutto oder netto, und mit der Ist-Miete gerechnet?" },
+  renoviert: { re: /renoviert|saniert|modernisiert/i, quote: "Frisch renoviert, super!", ask: "Was sagen die WEG-Protokolle zu Dach, Heizung und Fassade?" },
+  vermietet: { re: /vermietet/i, quote: "Vermietet, also sicher.", ask: "Wie hoch ist die Miete, und gibt es Rückstände?" },
+  lage: { re: /top[- ]?lage|zentral|bestlage|beste lage/i, quote: "Top-Lage, total zentral.", ask: "Passt die Miete zu den Vergleichsmieten?" },
+  guenstig: { re: /schnäppchen|günstig|unter wert/i, quote: "So günstig, ein Schnäppchen!", ask: "Wie viel vom Hausgeld ist nicht umlagefähig?" },
+};
+const DOCS = [
+  ["Hausgeldabrechnung", "Mit Aufteilung umlagefähig und nicht umlagefähig. Daraus kommt die wichtigste Zahl für deine Rechnung."],
+  ["WEG-Protokolle der letzten drei Jahre", "Hier steht, ob Dach, Heizung oder Fassade anstehen und eine Sonderumlage droht."],
+  ["Mietvertrag", "Zeigt die echte Ist-Miete, den Mietbeginn und ob es Rückstände gibt."],
+  ["Wirtschaftsplan und Erhaltungsrücklage", "Wie viel Geld die Gemeinschaft für Reparaturen schon angespart hat."],
+];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (n, dec = 0) => Number(n).toLocaleString("de-DE", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const eur = (n) => (isFinite(n) ? Math.round(n).toLocaleString("de-DE") + " €" : "–");
+const parse = (s) => Number(String(s).replace(/\s|€|%/g, "").replace(/\./g, "").replace(",", "."));
+const state = { nuKnown: false, hausgeld: 280, missing: [], floskeln: [], ort: "" };
+let last, unlocked = false;
+
+/* ---------- Regler: Regler und Zahlenfeld sind gekoppelt ---------- */
+function buildSliders() {
+  document.querySelectorAll(".sl[data-k]").forEach((el) => {
+    const k = el.dataset.k, c = SLIDERS[k];
+    el.innerHTML = `<div class="top"><label for="r-${k}">${c.label}<span class="tag" id="t-${k}" hidden></span>${c.hint ? `<small>${c.hint}</small>` : ""}${k === "nu" ? `<small id="hgInfo"></small>` : ""}</label>
+      <div class="val"><input id="n-${k}" inputmode="decimal" aria-label="${c.label} in ${c.unit}"><em>${c.unit}</em></div></div>
+      <input type="range" id="r-${k}" min="${c.min}" max="${c.max}" step="${c.step}">
+      ${k === "nu" ? `<p class="limit" id="nuLimit"></p>` : ""}`;
+    const r = $("r-" + k), n = $("n-" + k);
+    r.addEventListener("input", () => { setVal(k, Number(r.value), false); touched(k); });
+    n.addEventListener("change", () => { const v = parse(n.value); if (isFinite(v) && v >= 0) setVal(k, v, true); else setVal(k, c.val, true); touched(k); });
+    setVal(k, c.val, true);
+  });
+}
+function touched(k) { if (k === "nu") state.nuKnown = true; tag(k, null); compute(); }
+function setVal(k, v, moveRange) {
+  const c = SLIDERS[k], r = $("r-" + k);
+  if (v > Number(r.max)) r.max = Math.ceil(v / c.step) * c.step;
+  if (v < Number(r.min)) r.min = v;
+  c.val = v;
+  if (moveRange) r.value = v;
+  $("n-" + k).value = fmt(v, c.dec || 0);
+  r.style.setProperty("--p", ((v - r.min) / (r.max - r.min)) * 100 + "%");
+}
+function tag(k, kind) {
+  const t = $("t-" + k); if (!t) return;
+  if (!kind) { t.hidden = true; return; }
+  t.hidden = false; t.className = "tag " + kind;
+  t.textContent = kind === "ai" ? "aus dem Exposé" : "geschätzt";
+}
+
+/* ---------- Rechnung ---------- */
+const VERDICT = {
+  bad: ["Es bleibt ein Minus", "Die Miete reicht nicht für Bankrate und Hausgeld. Du müsstest jeden Monat drauflegen. Mit diesen Zahlen ist die Wohnung kein Deal: verhandeln oder weitersuchen."],
+  warn: ["Noch offen", ""],
+  good: ["Es bleibt ein Plus", "Die Miete trägt Bankrate und Hausgeld, und es bleibt etwas übrig. Jetzt lohnt sich der nächste Schritt: Unterlagen anfordern und besichtigen."],
+};
+function compute() {
+  const v = (k) => SLIDERS[k].val;
+  const loan = v("kp") * v("fin") / 100, rate = loan * (v("zins") + v("tilg")) / 100 / 12, nu = v("nu"), km = v("km");
+  const cf = km - rate - nu, maxNu = Math.max(0, km - rate - MIN_PLUS);
+  $("nuLimit").textContent = km - rate < MIN_PLUS ? "Schon ohne Hausgeld bleibt hier ein Minus." : `Damit es aufgeht, dürfen höchstens ${eur(maxNu)} nicht umlagefähig sein.`;
+  $("hgInfo").textContent = state.hausgeld ? `Hausgeld insgesamt${state.source === "ai" ? " laut Exposé" : ""}: ${eur(state.hausgeld)}` : "";
+
+  const ohneHausgeld = km - rate < MIN_PLUS; // reicht die Miete nicht mal für die Bankrate, ist es egal, was im Hausgeld steckt
+  const cls = cf >= MIN_PLUS && state.nuKnown ? "good" : cf < MIN_PLUS && (state.nuKnown || ohneHausgeld) ? "bad" : "warn";
+  const sign = cf >= 0 ? "+ " : "– ";
+  const text = cls === "warn"
+    ? `Der Betrag ist geschätzt. Ob sich die Wohnung rechnet, hängt am nicht umlagefähigen Hausgeld, und das steht fast nie im Exposé. Damit es aufgeht, dürfen höchstens ${eur(maxNu)} davon nicht umlagefähig sein. Die echte Zahl findest du in der Hausgeldabrechnung.`
+    : cls === "bad" && ohneHausgeld ? "Schon die Bankrate ist höher als die Miete, noch bevor ein Euro Hausgeld dazukommt. Du müsstest jeden Monat drauflegen. Mit diesen Zahlen ist die Wohnung kein Deal: verhandeln oder weitersuchen."
+    : VERDICT[cls][1];
+  $("verdict").className = "verdict " + cls;
+  $("vLbl").textContent = VERDICT[cls][0];
+  $("vBig").innerHTML = `${sign}${eur(Math.abs(cf))}<small> im Monat</small>`;
+  $("vText").textContent = text;
+  $("meter").innerHTML = [["bad", "Minus"], ["warn", "Noch offen"], ["good", "Plus"]]
+    .map(([k, t]) => `<div class="${k === cls ? "on" : ""}"><i></i><span>${t}</span></div>`).join("");
+  $("meter").setAttribute("aria-label", `Ergebnis: ${VERDICT[cls][0]}`);
+
+  // Balken: Wofür geht die Kaltmiete drauf? Bei Minus zeigt der Strich, wo die Miete endet.
+  const parts = cf >= 0 ? [["b1", rate, "Bankrate"], ["b2", nu, "Hausgeld"], ["b3", cf, "Plus"]] : [["b1", rate, "Bankrate"], ["b2", nu, "Hausgeld"]];
+  const total = parts.reduce((s, p) => s + p[1], 0) || 1;
+  $("bar").innerHTML = parts.filter((p) => p[1] > 0).map((p) => `<div class="${p[0]}" style="flex-basis:${p[1] / total * 100}%">${p[1] / total > 0.16 ? eur(p[1]) : ""}</div>`).join("");
+  $("barwrap").querySelector(".mark")?.remove();
+  if (cf < 0) { const m = document.createElement("div"); m.className = "mark"; m.style.left = `calc(${km / total * 100}% - 1px)`; m.innerHTML = `<span>Miete ${eur(km)}</span>`; $("barwrap").appendChild(m); }
+  $("barwrap").style.marginTop = cf < 0 ? "18px" : "0";
+  const legend = parts.map((p) => `<li><i style="background:${{ b1: "var(--ink)", b2: "#9FB4A0", b3: "#F4C430" }[p[0]]}"></i>${p[2]} ${eur(p[1])}</li>`);
+  if (cf < 0) legend.push(`<li>Die Miete deckt nur ${Math.round(km / total * 100)} % der Kosten</li>`);
+  $("legend").innerHTML = legend.join("");
+
+  const kp = v("kp"), brutto = km * 12 / kp * 100, faktor = kp / (km * 12);
+  $("calc").innerHTML = `
+    <tr><td>Kaltmiete</td><td>${eur(km)}</td></tr>
+    <tr><td>– Bankrate (${eur(loan)} Darlehen, ${fmt(v("zins"), 2)} % Zins, ${fmt(v("tilg"), 1)} % Tilgung)</td><td>– ${eur(rate)}</td></tr>
+    <tr><td>– nicht umlagefähiges Hausgeld${state.nuKnown ? "" : " (geschätzt)"}</td><td>– ${eur(nu)}</td></tr>
+    <tr class="sum"><td>Bleibt pro Monat</td><td>${sign}${eur(Math.abs(cf))}</td></tr>
+    <tr><td>Bruttomietrendite (Ist-Miete)</td><td>${fmt(brutto, 1)} %</td></tr>
+    <tr><td>Kaufpreisfaktor</td><td>${fmt(faktor, 1)}</td></tr>`;
+  last = { cls, cf, text, rate };
+}
+
+/* ---------- Floskeln, Unterlagen, Anfrage ---------- */
+function renderExtras() {
+  const f = [...new Set(state.floskeln)].filter((k) => FLOSKELN[k]);
+  $("flagWrap").hidden = !f.length;
+  $("flags").innerHTML = f.map((k) => `<li><span class="q">„${FLOSKELN[k].quote}“</span><span class="a">${FLOSKELN[k].ask}</span></li>`).join("");
+  $("missWrap").hidden = !state.missing.length;
+  $("missing").innerHTML = state.missing.map((m) => `<li>${esc(m)}</li>`).join("");
+  $("makler").textContent = maklerText();
+}
+function maklerText() {
+  const m = state.missing;
+  return `Guten Tag,
+
+ich interessiere mich für die Wohnung aus Ihrem Inserat. Bevor wir einen Besichtigungstermin vereinbaren, senden Sie mir bitte:
+
+– die letzte Hausgeldabrechnung mit Aufteilung umlagefähig / nicht umlagefähig
+– die Protokolle der Eigentümerversammlungen der letzten drei Jahre
+– den aktuellen Mietvertrag
+– den Wirtschaftsplan und den Stand der Erhaltungsrücklage
+${m.length ? `\nAußerdem fehlen mir im Exposé noch diese Angaben:\n${m.map((x) => `– ${x}`).join("\n")}\n` : ""}
+Vielen Dank und freundliche Grüße`;
+}
+
+/* ---------- Upload ---------- */
+function status(text, busy) { $("status").innerHTML = (busy ? '<span class="spin"></span>' : "") + esc(text); }
+const toB64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(blob); });
+const canvasJpeg = (c) => new Promise((r) => c.toBlob(r, "image/jpeg", 0.82));
+
+async function imageToJpeg(file, maxSide = 1600) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const s = Math.min(1, maxSide / Math.max(img.width, img.height));
+    const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+    return await canvasJpeg(c);
+  } finally { URL.revokeObjectURL(url); }
+}
+async function pdfToInput(file) {
+  const lib = window.pdfjsLib; if (!lib) throw new Error("pdf");
+  lib.GlobalWorkerOptions.workerSrc = "/expose/pdfjs/pdf.worker.min.js";
+  const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const pages = Math.min(pdf.numPages, 8);
+  let text = ""; const images = [];
+  for (let i = 1; i <= pages; i++) {
+    const tc = await (await pdf.getPage(i)).getTextContent();
+    text += tc.items.map((t) => t.str).join(" ") + "\n";
+  }
+  if (text.replace(/\s/g, "").length < 300) { // eingescanntes PDF: die ersten Seiten als Bilder
+    text = "";
+    for (let i = 1; i <= Math.min(pages, 4); i++) {
+      const p = await pdf.getPage(i), base = p.getViewport({ scale: 1 }), vp = p.getViewport({ scale: Math.min(2, 1600 / Math.max(base.width, base.height)) });
+      const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+      await p.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+      images.push(await canvasJpeg(c));
+    }
+  }
+  return { text, images };
+}
+async function handleFiles(list) {
+  const files = [...list].filter((f) => f.type === "application/pdf" || f.type.startsWith("image/")).slice(0, 5);
+  if (!files.length) { status("Das ist leider kein Bild und kein PDF. Versuch einen Screenshot oder kopier den Text rein."); return; }
+  $("linkHint").hidden = true;
+  $("thumbs").innerHTML = files.map((f) => f.type === "application/pdf" ? `<div>PDF</div>` : `<div><img alt="" src="${URL.createObjectURL(f)}"></div>`).join("");
+  status("Dein Exposé wird vorbereitet …", true);
+  try {
+    let text = "", images = [];
+    for (const f of files) {
+      if (f.type === "application/pdf") { const r = await pdfToInput(f); text += r.text; images.push(...r.images); }
+      else images.push(await imageToJpeg(f));
+    }
+    await analyse(text, images.slice(0, 5));
+  } catch (e) { status("Die Datei konnte ich nicht lesen. Versuch einen Screenshot oder kopier den Text rein."); }
+}
+async function analyse(text, images) {
+  status("Die KI liest dein Exposé. Das dauert etwa 10 bis 20 Sekunden …", true);
+  let res, d;
+  try {
+    res = await fetch("/api/expose-lesen", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: text.slice(0, 20000), images: await Promise.all(images.map(toB64)) }) });
+    d = await res.json().catch(() => ({}));
+  } catch { d = {}; }
+  if (!res || !res.ok || !d.ok) {
+    status(d.error === "limit" ? "Du hast heute schon viele Exposés geprüft. Stell die Regler bitte von Hand ein oder versuch es morgen wieder."
+      : d.error === "busy" ? "Gerade sind viele Anfragen auf einmal da. Versuch es in einer Minute noch einmal."
+      : "Das Exposé konnte ich gerade nicht auslesen. Stell die Regler bitte von Hand ein.");
+    return;
+  }
+  const r = d.data;
+  const set = (k, val) => { if (typeof val === "number" && val > 0) { setVal(k, val, true); tag(k, "ai"); return true; } tag(k, null); return false; };
+  const got = [set("kp", r.kaufpreis), set("km", r.kaltmiete)];
+  state.source = "ai";
+  state.hausgeld = r.hausgeld || 0;
+  if (set("nu", r.nicht_umlagefaehig)) state.nuKnown = true;
+  else {
+    state.nuKnown = false;
+    if (state.hausgeld) setVal("nu", Math.round(state.hausgeld * 0.3 / 5) * 5, true); // Faustwert: rund 30 % vom Hausgeld
+    tag("nu", "est");
+  }
+  state.missing = r.fehlt || [];
+  state.ort = r.ort || "";
+  state.floskeln = [...(r.floskeln || []), ...Object.keys(FLOSKELN).filter((k) => FLOSKELN[k].re.test(text))];
+  $("exNote").hidden = true;
+  compute(); renderExtras();
+  status(got.every(Boolean) ? "Fertig. Prüf kurz, ob die Zahlen stimmen." : "Fertig, aber nicht alle Zahlen standen im Exposé. Stell die fehlenden bitte von Hand ein.");
+}
+
+/* ---------- E-Mail ---------- */
+async function submitGate(ev) {
+  ev.preventDefault();
+  const mail = $("gMail").value.trim(), name = $("gName").value.trim(), msg = $("gMsg");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { msg.textContent = "Bitte gib eine gültige E-Mail-Adresse ein."; return; }
+  if (!$("gOk").checked) { msg.textContent = "Bitte setz noch den Haken, damit ich dir die Auswertung schicken darf."; return; }
+  let confirmed = false;
+  if (!CONFIG.preview) {
+    msg.textContent = "Einen Moment …";
+    const v = (k) => SLIDERS[k].val;
+    try {
+      const res = await fetch("/api/subscribe", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: mail, name, consent: true, kind: "expose", result: {
+          ampel: last.cls, text: last.text, kp: v("kp"), km: v("km"), nu: v("nu"), fin: v("fin"), zins: v("zins"), tilg: v("tilg"),
+          hausgeld: state.hausgeld, nuKnown: state.nuKnown, ort: state.ort, fehlt: state.missing } }) });
+      if (!res.ok) throw new Error();
+      confirmed = !!(await res.json().catch(() => ({}))).confirmed;
+    } catch { msg.textContent = "Das hat nicht geklappt. Versuch es bitte gleich nochmal."; return; }
+  }
+  unlocked = true;
+  $("gate").hidden = true; $("mailCard").hidden = false; $("calcCard").hidden = false; $("docsCard").hidden = false;
+  $("mailText").textContent = CONFIG.preview
+    ? "Vorschau: In der echten Version kommt jetzt eine Mail zum Bestätigen. Nach dem Klick auf „Ja, ich bin dabei“ kommt die Mail mit Rechnung, Unterlagen-Liste und Anfrage an den Makler."
+    : confirmed
+      ? "Die Rechnung, die Unterlagen-Liste und die Anfrage an den Makler habe ich dir gerade per Mail geschickt. Hier unten findest du alles auch schon."
+      : "Schau jetzt in dein Postfach und klick in meiner Mail auf „Ja, ich bin dabei“. Danach schicke ich dir die Auswertung. Hier unten findest du alles auch schon.";
+  $("mailCard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ---------- Start ---------- */
+const link = (id, url) => { if (url) $(id).href = url; };
+link("ctaLink", CONFIG.kennenlernLink); link("imLink", CONFIG.impressumLink); link("dsLink1", CONFIG.datenschutzLink); link("dsLink2", CONFIG.datenschutzLink); link("startklarLink", CONFIG.startklarLink);
+$("proto").hidden = !CONFIG.preview;
+buildSliders(); tag("nu", "est");
+$("docs").innerHTML = DOCS.map(([t, d]) => `<li><label><input type="checkbox"><b>${t}</b><span>${d}</span></label></li>`).join("");
+compute(); renderExtras();
+$("gateForm").addEventListener("submit", submitGate);
+$("copyMail").addEventListener("click", async () => {
+  const b = $("copyMail");
+  try { await navigator.clipboard.writeText(maklerText()); b.textContent = "Kopiert"; }
+  catch { const r = document.createRange(); r.selectNodeContents($("makler")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "Markiert, jetzt kopieren"; }
+  setTimeout(() => (b.textContent = "Anfrage kopieren"), 2500);
+});
+const drop = $("drop"), file = $("file");
+file.addEventListener("change", () => handleFiles(file.files));
+["dragenter", "dragover"].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (ev) => handleFiles(ev.dataTransfer.files));
+/* Nur ein Link eingefügt? Dann erklären, wie es mit Screenshots oder PDF geht */
+const PORTALE = { "immobilienscout24": "ImmoScout24", "immowelt": "Immowelt", "immonet": "Immonet", "kleinanzeigen": "Kleinanzeigen", "ebay": "Kleinanzeigen", "immo.sparkasse": "Sparkassen-Immobilien", "ohne-makler": "ohne-makler.net" };
+function onlyLink(t) {
+  t = String(t || "").trim();
+  const m = t.match(/^(?:[^\n\d€]{0,100}\s)?(https?:\/\/\S+|www\.\S+)$/i); // „Schau dir das mal an: https://…“ zählt auch, Inseratstext mit Zahlen nicht
+  return m && t.length < 400 ? m[1] : null;
+}
+function showLinkHint(url) {
+  const href = /^https?:\/\//i.test(url) ? url : "https://" + url;
+  let host = ""; try { host = new URL(href).hostname; } catch { return false; }
+  const name = Object.entries(PORTALE).find(([k]) => host.includes(k))?.[1];
+  $("portal").textContent = name ? `${name} lässt` : "Immobilienportale wie ImmoScout24 lassen";
+  $("openAd").href = href;
+  $("linkHint").hidden = false;
+  status("");
+  $("linkHint").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  return true;
+}
+$("expose").addEventListener("input", () => { const u = onlyLink($("expose").value); if (u) showLinkHint(u); else $("linkHint").hidden = true; });
+$("readText").addEventListener("click", () => {
+  const t = $("expose").value.trim(); if (!t) { status("Füg zuerst einen Text ein."); return; }
+  const u = onlyLink(t); if (u) { showLinkHint(u); return; }
+  $("linkHint").hidden = true; $("thumbs").innerHTML = ""; analyse(t, []);
+});
+document.addEventListener("paste", (ev) => {
+  if (ev.target.closest && ev.target.closest("textarea,input")) return;
+  const imgs = [...(ev.clipboardData?.files || [])].filter((f) => f.type.startsWith("image/"));
+  if (imgs.length) { ev.preventDefault(); $("linkHint").hidden = true; handleFiles(imgs); return; }
+  const u = onlyLink(ev.clipboardData?.getData("text"));
+  if (u) { ev.preventDefault(); showLinkHint(u); }
+});
+</script>
+</body>
+</html>

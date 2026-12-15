@@ -28,12 +28,16 @@ a.btn{align-self:flex-start;background:var(--accent);color:#15253A;font-weight:7
   <a class="btn" id="dl" href="#" hidden>Checkliste herunterladen</a>
   <p>Du willst schon jetzt über deine Situation sprechen? Schreib mir auf Instagram.</p>
   <a class="btn" href="https://www.instagram.com/juttareichenbach/">Zu @juttareichenbach</a>
-  <a class="btn" href="/" style="background:transparent;color:var(--ink);border:1px solid #B9C4B6;font-weight:500">Zurück zum Check</a>
+  <a class="btn" id="back" href="/" style="background:transparent;color:var(--ink);border:1px solid #B9C4B6;font-weight:500">Zurück zum Check</a>
 </main>
 <script>
 // Nach dem Bestätigungsklick: zwischengespeichertes Ergebnis jetzt per Mail verschicken
 (function () {
-  var q = new URLSearchParams(location.search), id = q.get("e"), pdf = q.get("c") === "1", msg = document.getElementById("planMsg");
+  var q = new URLSearchParams(location.search), id = q.get("e"), pdf = q.get("c") === "1", exp = q.get("x") === "1", msg = document.getElementById("planMsg");
+  if (exp) {
+    msg.textContent = "Deine Auswertung mit Rechnung, Unterlagen-Liste und der Anfrage an den Makler schicke ich dir jetzt per Mail. Schau in ein paar Minuten in dein Postfach.";
+    var b = document.getElementById("back"); b.href = "/expose/"; b.textContent = "Zurück zum Exposé-Check";
+  }
   if (!id) { msg.textContent = "Deinen Plan findest du auch in deinem Postfach."; return; }
   history.replaceState(null, "", location.pathname);
   if (pdf) msg.textContent = "Einen Moment, ich mache deine Checkliste fertig …";
