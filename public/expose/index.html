@@ -201,6 +201,14 @@ textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);borde
 ul.plain{margin:0;padding-left:20px;font-size:14.5px;display:flex;flex-direction:column;gap:4px}
 .mailtext{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;white-space:pre-wrap;margin:0}
 .example{font-size:13px;color:var(--muted);margin:0}
+.hint{background:var(--salbei-hell);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;font-size:14.5px}
+.hint p{margin:0}
+.hint b.t{font:700 17px/1.25 var(--display)}
+.hint ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.hint .btn{align-self:flex-start;padding:11px 16px;font-size:14px}
+.tips>ol{margin:10px 0 0;padding-left:20px;font-size:14.5px;display:flex;flex-direction:column;gap:6px}
+.tips>p{margin:14px 0 0;font-size:14.5px}
+.tips>p:last-child{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -223,6 +231,27 @@ ul.plain{margin:0;padding-left:20px;font-size:14.5px;display:flex;flex-direction
       <input type="file" id="file" multiple accept="image/png,image/jpeg,image/webp,application/pdf">
     </label>
     <div class="thumbs" id="thumbs"></div>
+    <div class="hint" id="linkHint" hidden>
+      <b class="t">Links kann ich leider nicht öffnen</b>
+      <p><span id="portal">Immobilienportale wie ImmoScout24 lassen</span> das automatische Auslesen nicht zu. So geht es in 10 Sekunden:</p>
+      <ol>
+        <li>Öffne das Inserat.</li>
+        <li>Mach 2 bis 3 Screenshots: oben mit dem Kaufpreis und unten bei den Kosten mit Miete und Hausgeld.</li>
+        <li>Lade die Screenshots hier oben hoch.</li>
+      </ol>
+      <p>Am Computer geht es noch einfacher: Inserat öffnen, „Drucken“ wählen, dann „Als PDF speichern“, und das PDF hier hochladen.</p>
+      <a class="btn dark" id="openAd" href="#" target="_blank" rel="noopener noreferrer">Inserat öffnen</a>
+    </div>
+    <details class="tips">
+      <summary>So machst du die besten Screenshots</summary>
+      <p>Die KI braucht drei Zahlen. Fotografier diese Stellen im Inserat:</p>
+      <ol>
+        <li><b>Oben:</b> Kaufpreis, Wohnfläche und Ort.</li>
+        <li><b>Kosten oder Preise:</b> Hausgeld und, falls angegeben, der nicht umlagefähige Teil.</li>
+        <li><b>Beschreibung:</b> die Stelle mit der Miete, oft steht dort „vermietet für … € kalt“.</li>
+      </ol>
+      <p>Am Computer: Inserat öffnen, „Drucken“ wählen, dann „Als PDF speichern“. Das PDF liest die KI am zuverlässigsten. Einen Link allein kann die App nicht öffnen.</p>
+    </details>
     <details id="textBox">
       <summary>Oder Text reinkopieren</summary>
       <textarea id="expose" aria-label="Text aus dem Inserat" placeholder="Inseratstext hier einfügen"></textarea>
@@ -506,6 +535,7 @@ async function pdfToInput(file) {
 async function handleFiles(list) {
   const files = [...list].filter((f) => f.type === "application/pdf" || f.type.startsWith("image/")).slice(0, 5);
   if (!files.length) { status("Das ist leider kein Bild und kein PDF. Versuch einen Screenshot oder kopier den Text rein."); return; }
+  $("linkHint").hidden = true;
   $("thumbs").innerHTML = files.map((f) => f.type === "application/pdf" ? `<div>PDF</div>` : `<div><img alt="" src="${URL.createObjectURL(f)}"></div>`).join("");
   status("Dein Exposé wird vorbereitet …", true);
   try {
@@ -598,11 +628,36 @@ file.addEventListener("change", () => handleFiles(file.files));
 ["dragenter", "dragover"].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", (ev) => handleFiles(ev.dataTransfer.files));
-$("readText").addEventListener("click", () => { const t = $("expose").value.trim(); if (!t) { status("Füg zuerst einen Text ein."); return; } $("thumbs").innerHTML = ""; analyse(t, []); });
+/* Nur ein Link eingefügt? Dann erklären, wie es mit Screenshots oder PDF geht */
+const PORTALE = { "immobilienscout24": "ImmoScout24", "immowelt": "Immowelt", "immonet": "Immonet", "kleinanzeigen": "Kleinanzeigen", "ebay": "Kleinanzeigen", "immo.sparkasse": "Sparkassen-Immobilien", "ohne-makler": "ohne-makler.net" };
+function onlyLink(t) {
+  t = String(t || "").trim();
+  const m = t.match(/^(?:[^\n\d€]{0,100}\s)?(https?:\/\/\S+|www\.\S+)$/i); // „Schau dir das mal an: https://…“ zählt auch, Inseratstext mit Zahlen nicht
+  return m && t.length < 400 ? m[1] : null;
+}
+function showLinkHint(url) {
+  const href = /^https?:\/\//i.test(url) ? url : "https://" + url;
+  let host = ""; try { host = new URL(href).hostname; } catch { return false; }
+  const name = Object.entries(PORTALE).find(([k]) => host.includes(k))?.[1];
+  $("portal").textContent = name ? `${name} lässt` : "Immobilienportale wie ImmoScout24 lassen";
+  $("openAd").href = href;
+  $("linkHint").hidden = false;
+  status("");
+  $("linkHint").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  return true;
+}
+$("expose").addEventListener("input", () => { const u = onlyLink($("expose").value); if (u) showLinkHint(u); else $("linkHint").hidden = true; });
+$("readText").addEventListener("click", () => {
+  const t = $("expose").value.trim(); if (!t) { status("Füg zuerst einen Text ein."); return; }
+  const u = onlyLink(t); if (u) { showLinkHint(u); return; }
+  $("linkHint").hidden = true; $("thumbs").innerHTML = ""; analyse(t, []);
+});
 document.addEventListener("paste", (ev) => {
   if (ev.target.closest && ev.target.closest("textarea,input")) return;
   const imgs = [...(ev.clipboardData?.files || [])].filter((f) => f.type.startsWith("image/"));
-  if (imgs.length) { ev.preventDefault(); handleFiles(imgs); }
+  if (imgs.length) { ev.preventDefault(); $("linkHint").hidden = true; handleFiles(imgs); return; }
+  const u = onlyLink(ev.clipboardData?.getData("text"));
+  if (u) { ev.preventDefault(); showLinkHint(u); }
 });
 </script>
 </body>

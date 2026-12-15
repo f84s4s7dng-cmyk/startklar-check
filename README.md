@@ -8,7 +8,7 @@ Die Angaben werden im Browser ausgewertet. Gespeichert wird nur, was in Brevo la
 
 ## Exposé-Check (`/expose/`)
 
-Zweites Tool im selben Projekt: Man lädt Screenshots oder das PDF eines Exposés hoch (oder kopiert den Text rein). Die KI (Claude von Anthropic) liest Kaufpreis, Kaltmiete und Hausgeld aus und setzt damit die Regler. Die App rechnet sofort: Kaltmiete minus Bankrate minus nicht umlagefähiges Hausgeld. Ergebnis ist eine Ampel: **Plus**, **Minus** oder **Noch offen** (wenn das nicht umlagefähige Hausgeld nur geschätzt ist). Dazu kommen die typischen Werbesprüche aus dem Exposé mit der Frage, die man stellen sollte.
+Zweites Tool im selben Projekt: Man lädt Screenshots oder das PDF eines Exposés hoch (oder kopiert den Text rein). Links zu ImmoScout24 & Co. kann die App nicht öffnen, die Portale verbieten das automatische Auslesen. Wer nur einen Link einfügt, bekommt eine kurze Anleitung (Screenshots machen oder „Als PDF speichern“) und einen Knopf, der das Inserat öffnet. Die KI (Claude von Anthropic) liest Kaufpreis, Kaltmiete und Hausgeld aus und setzt damit die Regler. Die App rechnet sofort: Kaltmiete minus Bankrate minus nicht umlagefähiges Hausgeld. Ergebnis ist eine Ampel: **Plus**, **Minus** oder **Noch offen** (wenn das nicht umlagefähige Hausgeld nur geschätzt ist). Dazu kommen die typischen Werbesprüche aus dem Exposé mit der Frage, die man stellen sollte.
 
 Nach Eingabe der E-Mail-Adresse (Double-Opt-in wie beim Startklar-Check) gibt es die Rechnung im Detail, die Liste der Unterlagen und eine fertige Anfrage an den Makler, in der App und nach der Bestätigung per Mail.
 
