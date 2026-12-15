@@ -45,7 +45,7 @@ export function clean(r) {
 
 export function resultMail(name, r) {
   const [bg, fg, label] = VERDICT[r.verdict];
-  const kennenlern = process.env.KENNENLERN_LINK || "https://www.instagram.com/juttareichenbach/", ctaText = process.env.KENNENLERN_LINK ? "Kennenlerngespräch buchen" : "Schreib mir auf Instagram", expose = process.env.EXPOSE_CHECK_LINK;
+  const kennenlern = process.env.KENNENLERN_LINK || "https://www.instagram.com/juttareichenbach/", ctaText = process.env.KENNENLERN_LINK ? "Kennenlerngespräch buchen" : "Schreib mir auf Instagram", expose = process.env.EXPOSE_CHECK_LINK || (process.env.SITE_URL ? `${process.env.SITE_URL.replace(/\/$/, "")}/expose/` : "");
   // Reihenfolge: erst "nächster Schritt", dann "fast"; innerhalb davon der Bereich mit dem größten Hebel zuerst
   const PRIO = { "Schulden und Schufa": 0, "Was übrig bleibt": 1, "Überblick und Zeit": 2, "Dein Polster": 3, "Gehalt und Job": 4 };
   const rank = (a) => (a.st === "fehlt" ? 0 : 10) + (PRIO[a.name] ?? 5);
@@ -96,7 +96,7 @@ export async function getContact(email) {
   return res.json();
 }
 
-export const inList = (contact) => !!contact && (contact.listIds || []).includes(Number(process.env.BREVO_LIST_ID));
+export const inList = (contact, listId = Number(process.env.BREVO_LIST_ID)) => !!contact && (contact.listIds || []).includes(listId);
 
 export async function sendResult(email, name, r) {
   await brevo("/smtp/email", {

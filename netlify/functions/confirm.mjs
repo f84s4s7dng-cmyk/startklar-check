@@ -3,6 +3,7 @@
 // und löscht es danach. Bei der Checkliste gibt es stattdessen einen Download-Link (Seite und Mail). Verschickt wird nur, wenn die Adresse wirklich bestätigt in der Liste steht.
 import { getStore } from "@netlify/blobs";
 import { json, getContact, inList, sendResult, newDownload, sendChecklist } from "../lib/startklar.mjs";
+import { sendExpose, exposeListId } from "../lib/expose.mjs";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -20,7 +21,7 @@ export default async (req) => {
   // Brevo trägt den Kontakt beim Klick ein. Zur Sicherheit kurz mehrfach nachsehen.
   let ok = false;
   for (let i = 0; i < 4 && !ok; i++) {
-    try { ok = inList(await getContact(saved.email)); } catch (e) { console.error(e); }
+    try { ok = inList(await getContact(saved.email), saved.kind === "expose" ? exposeListId() : undefined); } catch (e) { console.error(e); }
     if (!ok) await wait(1500);
   }
   if (!ok) return json({ error: "not_confirmed" }, 409);
@@ -32,7 +33,7 @@ export default async (req) => {
     catch (e) { console.error(e); } // Mail hat nicht geklappt: der Download auf der Danke-Seite geht trotzdem
     return json({ ok: true, download: url });
   }
-  try { await sendResult(saved.email, saved.name, saved.r); }
+  try { if (saved.kind === "expose") await sendExpose(saved.email, saved.name, saved.r); else await sendResult(saved.email, saved.name, saved.r); }
   catch (e) { console.error(e); await store.setJSON(id, saved, { metadata: { ts: Date.now() } }); return json({ error: "send_failed" }, 502); }
   return json({ ok: true });
 };
