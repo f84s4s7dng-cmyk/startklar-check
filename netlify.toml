@@ -17,3 +17,17 @@
 # Die Checkliste liegt nicht in public/, sie wird nur über /api/checkliste mit persönlichem Link ausgeliefert
 [functions.checkliste]
   included_files = ["druckversion/Startklar-Check.pdf"]
+
+# Digitale Visitenkarte: Kontaktdatei so ausliefern, dass iPhone und Android sie direkt als Kontakt öffnen
+[[headers]]
+  for = "/karte/*.vcf"
+  [headers.values]
+    Content-Type = "text/vcard; charset=utf-8"
+    Content-Disposition = "inline; filename=\"Jutta-Reichenbach.vcf\""
+    Cache-Control = "public, max-age=300"
+
+# Kurze Adresse für die Karte
+[[redirects]]
+  from = "/visitenkarte"
+  to = "/karte/"
+  status = 301
