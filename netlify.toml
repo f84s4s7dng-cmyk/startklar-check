@@ -1,4 +1,6 @@
 [build]
+  # Event der digitalen Visitenkarte aus karte/event.json einsetzen
+  command = "node karte/event.mjs"
   publish = "public"
   functions = "netlify/functions"
 
